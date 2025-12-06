@@ -26,7 +26,7 @@ export async function middleware(request: NextRequest) {
         getAll() {
           return request.cookies.getAll()
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet: Array<{ name: string; value: string; options?: any }>) {
           cookiesToSet.forEach(({ name, value, options }) => {
             request.cookies.set(name, value)
             response.cookies.set(name, value, options)
@@ -58,11 +58,12 @@ export async function middleware(request: NextRequest) {
     // Check if user has admin role
     const { data: profile, error } = await supabase
       .from('profiles')
-      .select('role')
+      .select('*')
       .eq('id', session.user.id)
       .single()
 
-    if (error || !profile || profile.role !== 'admin') {
+    type Profile = Database['public']['Tables']['profiles']['Row']
+    if (error || !profile || (profile as Profile).role !== 'admin') {
       // Not admin, redirect to home
       return NextResponse.redirect(new URL('/', request.url))
     }

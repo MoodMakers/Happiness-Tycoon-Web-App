@@ -6,6 +6,8 @@ import MoodPicker from '@/components/MoodPicker'
 import { createSupabaseClient } from '@/lib/supabase/client'
 import type { Database } from '@/types/database'
 
+export const dynamic = 'force-dynamic'
+
 type MoodEntry = Database['public']['Tables']['mood_entries']['Row']
 
 const MOOD_EMOJIS: Record<number, string> = {

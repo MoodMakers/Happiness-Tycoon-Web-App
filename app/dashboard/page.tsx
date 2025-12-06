@@ -14,6 +14,8 @@ import AnalyticsChart from '@/components/AnalyticsChart'
 import { createSupabaseClient } from '@/lib/supabase/client'
 import type { GetAnalyticsResponse } from '@/types'
 
+export const dynamic = 'force-dynamic'
+
 interface AnalyticsFilters {
   startDate?: string
   endDate?: string
@@ -196,13 +198,13 @@ export default function AdminDashboard() {
                   className="w-full"
                   aria-label="Select source filter"
                 >
-                  <SelectItem key="all" value="all">
+                  <SelectItem key="all">
                     All Sources
                   </SelectItem>
-                  <SelectItem key="web" value="web">
+                  <SelectItem key="web">
                     Web
                   </SelectItem>
-                  <SelectItem key="roblox" value="roblox">
+                  <SelectItem key="roblox">
                     Roblox
                   </SelectItem>
                 </Select>

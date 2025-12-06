@@ -5,6 +5,8 @@ import { createSupabaseClient } from '@/lib/supabase/client'
 import { Button } from '@heroui/react'
 import { useSearchParams } from 'next/navigation'
 
+export const dynamic = 'force-dynamic'
+
 export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
