@@ -6,8 +6,6 @@ import MoodPicker from '@/components/MoodPicker'
 import { createSupabaseClient } from '@/lib/supabase/client'
 import type { Database } from '@/types/database'
 
-export const dynamic = 'force-dynamic'
-
 type MoodEntry = Database['public']['Tables']['mood_entries']['Row']
 
 const MOOD_EMOJIS: Record<number, string> = {
@@ -29,6 +27,60 @@ export default function MoodSubmissionPage() {
   const [historyError, setHistoryError] = useState<string | null>(null)
 
   const supabase = createSupabaseClient()
+
+  // Ensure profile exists for the current user
+  const ensureProfileExists = async () => {
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+
+      if (!session?.user) {
+        return
+      }
+
+      const userId = session.user.id
+      const userEmail = session.user.email
+      const userMetadata = session.user.user_metadata
+
+      // Check if profile exists
+      const { data: existingProfile, error: profileCheckError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', userId)
+        .maybeSingle()
+
+      // If profile doesn't exist, create it
+      // maybeSingle() returns null data (not error) when no row is found
+      if (!existingProfile && !profileCheckError) {
+        const authProvider = session.user.app_metadata?.provider || 'google'
+        const authType = authProvider === 'google' ? 'google' : 'google'
+        
+        const displayName = 
+          userMetadata?.full_name || 
+          userMetadata?.name || 
+          userEmail?.split('@')[0] || 
+          'User'
+
+        const { error: profileCreateError } = await supabase
+          .from('profiles')
+          .insert({
+            id: userId,
+            auth_type: authType,
+            email: userEmail,
+            display_name: displayName,
+            role: 'roblox-player',
+          })
+
+        if (profileCreateError) {
+          console.error('Error creating profile:', profileCreateError)
+        }
+      }
+    } catch (error) {
+      console.error('Error ensuring profile exists:', error)
+      // Don't throw - this is a safety check
+    }
+  }
 
   // Fetch mood history
   const fetchMoodHistory = async () => {
@@ -65,9 +117,11 @@ export default function MoodSubmissionPage() {
     }
   }
 
-  // Load mood history on mount
+  // Load mood history and ensure profile exists on mount
   useEffect(() => {
-    fetchMoodHistory()
+    ensureProfileExists().then(() => {
+      fetchMoodHistory()
+    })
   }, [])
 
   // Handle mood submission
@@ -106,7 +160,7 @@ export default function MoodSubmissionPage() {
           Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
-          mood_value: selectedMood,
+          moodValue: selectedMood,
           context: context.trim() || null,
         }),
       })

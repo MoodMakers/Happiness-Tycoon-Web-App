@@ -14,8 +14,6 @@ import AnalyticsChart from '@/components/AnalyticsChart'
 import { createSupabaseClient } from '@/lib/supabase/client'
 import type { GetAnalyticsResponse } from '@/types'
 
-export const dynamic = 'force-dynamic'
-
 interface AnalyticsFilters {
   startDate?: string
   endDate?: string

@@ -37,6 +37,51 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    // Ensure profile exists for the user
+    if (data.session?.user) {
+      const userId = data.session.user.id
+      const userEmail = data.session.user.email
+      const userMetadata = data.session.user.user_metadata
+      
+      // Check if profile exists
+      const { data: existingProfile, error: profileCheckError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', userId)
+        .maybeSingle()
+
+      // If profile doesn't exist, create it
+      // maybeSingle() returns null data (not error) when no row is found
+      if (!existingProfile && !profileCheckError) {
+        // Determine auth_type from provider
+        const authProvider = data.session.user.app_metadata?.provider || 'google'
+        const authType = authProvider === 'google' ? 'google' : 'google' // Default to google for web OAuth
+        
+        // Get display name from metadata or email
+        const displayName = 
+          userMetadata?.full_name || 
+          userMetadata?.name || 
+          userEmail?.split('@')[0] || 
+          'User'
+
+        const { error: profileCreateError } = await supabase
+          .from('profiles')
+          .insert({
+            id: userId,
+            auth_type: authType,
+            email: userEmail,
+            display_name: displayName,
+            role: 'roblox-player', // Default role for web users
+          })
+
+        if (profileCreateError) {
+          console.error('Error creating profile:', profileCreateError)
+          // Don't fail the auth flow, but log the error
+          // The profile might be created by a database trigger or on next request
+        }
+      }
+    }
+
     // Successfully authenticated, redirect to moods page
     return NextResponse.redirect(new URL('/moods', request.url))
   } catch (err) {
